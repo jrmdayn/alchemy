@@ -1316,6 +1316,13 @@ Better Auth as an Effect service on Workers and Lambda: a tutorial, sign-in prov
 - [Migrations](https://alchemy.run/better-auth/guides/migrations) — Apply Better Auth schema changes at deploy, or manage the schema yourself.
 - [Upgrading from 1.6 to 1.7.5 or newer](https://alchemy.run/better-auth/upgrades/from-1-6-to-1-7) — Upgrade Better Auth directly from 1.6, preserve existing users, and update your schema and application APIs.
 
+## Auth0
+
+Auth0 tenants managed from a Stack through the Management API, with a Machine to Machine application's credentials stored in a profile. Resources are in progress.
+
+- [Auth0](https://alchemy.run/auth0) — Manage an Auth0 tenant from your Stack through the Management API.
+- [Setup](https://alchemy.run/auth0/setup) — Connect Alchemy to an Auth0 tenant with a Machine to Machine application's client ID and secret.
+
 ## Axiom
 
 Observability as Stack resources — datasets, monitors, notifiers. The exporter-Layer pattern is documented in Concepts → Observability.

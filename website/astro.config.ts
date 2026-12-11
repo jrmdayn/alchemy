@@ -53,6 +53,7 @@ function providersSidebarEntry() {
       { label: "AI", link: "/ai" },
       { label: "Prisma", link: "/prisma" },
       { label: "Better Auth", link: "/better-auth" },
+      { label: "Auth0", link: "/auth0" },
       { label: "Axiom", link: "/axiom" },
       { label: "GitHub", link: "/github" },
       { label: "Stripe", link: "/stripe" },
@@ -2115,6 +2116,13 @@ export default defineConfig({
               ],
             },
             { ...providerResourcesEntry("BetterAuth"), label: "Reference" },
+          ],
+        },
+        {
+          label: "Auth0",
+          items: [
+            { label: "Overview", link: "/auth0" },
+            { label: "Setup", link: "/auth0/setup" },
           ],
         },
         {

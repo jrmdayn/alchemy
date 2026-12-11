@@ -1,0 +1,37 @@
+---
+title: Auth0
+description: Manage an Auth0 tenant from your Stack through the Management API.
+---
+
+Auth0 is a hosted identity platform. It signs users in to your apps and APIs, with passwords, social logins, enterprise connections and passkeys, and issues the tokens your backend checks.
+
+A **tenant** is one isolated Auth0 environment, with its own users, applications, APIs and settings. You configure a tenant with the Auth0 **Management API**, at `https://{your-tenant-domain}/api/v2`.
+
+`@alchemy.run/auth0` manages a tenant from your Stack through that API.
+
+:::note[Resources are in progress]
+Today the package connects a Stack to a tenant: it stores a Machine to Machine application's credentials in a profile and exchanges them for Management API tokens. Resources such as applications, APIs and connections come next.
+:::
+
+## Connect a Stack to a tenant
+
+Register the provider in your Stack:
+
+```typescript title="alchemy.run.ts"
+import * as Alchemy from "alchemy";
+import * as Auth0 from "@alchemy.run/auth0";
+import * as Effect from "effect/Effect";
+
+export default Alchemy.Stack(
+  "Identity",
+  {
+    providers: Auth0.providers(),
+    state: Alchemy.localState(),
+  },
+  Effect.gen(function* () {
+    return {};
+  }),
+);
+```
+
+[Setup](/auth0/setup) shows how to create the Machine to Machine application and store its credentials.

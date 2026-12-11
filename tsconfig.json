@@ -48,6 +48,9 @@
       "path": "./submodules/distilled/packages/modal/tsconfig.json"
     },
     {
+      "path": "./submodules/distilled/packages/auth0/tsconfig.json"
+    },
+    {
       "path": "./submodules/distilled/packages/axiom/tsconfig.json"
     },
     {
@@ -128,6 +131,9 @@
     },
     {
       "path": "./packages/acme/tsconfig.json"
+    },
+    {
+      "path": "./packages/auth0/tsconfig.json"
     },
     {
       "path": "./packages/axiom/tsconfig.json"

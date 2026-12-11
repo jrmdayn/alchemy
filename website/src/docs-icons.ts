@@ -70,6 +70,8 @@ export const TAB_ICONS: Record<string, string | undefined> = {
   ModalColor: b("modal-color"),
   Axiom: b("axiom"),
   "Better Auth": b("betterauth"),
+  // No vendored Auth0 mark yet.
+  Auth0: l("key-round"),
   GitHub: b("github"),
   Git: b("git"),
   Stripe: b("stripe"),
@@ -199,6 +201,7 @@ const GROUP_ICONS: Record<string, string | undefined> = {
   Cluster: b("effect"),
   Drizzle: b("drizzle"),
   BetterAuth: b("betterauth"),
+  Auth0: l("key-round"),
   Doppler: b("doppler"),
   Infisical: b("infisical"),
   Git: b("git"),

@@ -1029,6 +1029,12 @@ const SECTIONS: Section[] = [
     },
   },
   {
+    heading: "Auth0",
+    intro:
+      "Auth0 tenants managed from a Stack through the Management API, with a Machine to Machine application's credentials stored in a profile. Resources are in progress.",
+    pages: { slugs: ["auth0/index", "auth0/setup"] },
+  },
+  {
     heading: "Axiom",
     intro:
       "Observability as Stack resources — datasets, monitors, notifiers. The exporter-Layer pattern is documented in Concepts → Observability.",
