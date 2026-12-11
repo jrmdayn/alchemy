@@ -10,6 +10,7 @@ import { Client, ClientProvider } from "./Client.ts";
 import { ClientGrant, ClientGrantProvider } from "./ClientGrant.ts";
 import * as Credentials from "./Credentials.ts";
 import { ResourceServer, ResourceServerProvider } from "./ResourceServer.ts";
+import { Role, RoleProvider } from "./Role.ts";
 
 export { Credentials } from "@distilled.cloud/auth0/Credentials";
 
@@ -23,9 +24,14 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
  * credentials, retry policy and HTTP client the resource providers use.
  */
 export const providers = () =>
-  Layer.effect(Providers, Provider.collection([Client, ClientGrant, ResourceServer])).pipe(
+  Layer.effect(Providers, Provider.collection([Client, ClientGrant, ResourceServer, Role])).pipe(
     Layer.provide(
-      Layer.mergeAll(ClientProvider(), ClientGrantProvider(), ResourceServerProvider()),
+      Layer.mergeAll(
+        ClientProvider(),
+        ClientGrantProvider(),
+        ResourceServerProvider(),
+        RoleProvider(),
+      ),
     ),
     Layer.provideMerge(Layer.succeed(Auth0Retry, DeployRetry.policy)),
     Layer.provideMerge(Credentials.providedOrDefault()),

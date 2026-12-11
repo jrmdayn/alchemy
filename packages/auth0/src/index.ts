@@ -5,3 +5,4 @@ export * from "./Credentials.ts";
 export * from "./Ownership.ts";
 export * from "./Providers.ts";
 export * from "./ResourceServer.ts";
+export * from "./Role.ts";
