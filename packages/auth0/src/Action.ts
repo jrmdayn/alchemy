@@ -15,14 +15,23 @@ import {
   packEnvValueKeepRedacted,
   unpackEnvValue,
   type BaseRuntimeContext,
+  type RuntimeContext,
 } from "alchemy/RuntimeContext";
+import { Stack } from "alchemy/Stack";
+import type { Stage } from "alchemy/Stage";
 import { sha256 } from "alchemy/Util/sha256";
+import type * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import type * as HttpClient from "effect/http/HttpClient";
+import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
+import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
+import { ActionSecrets } from "./internal/ActionSecrets.ts";
 import { ProtectedAuth0Object } from "./internal/Tenant.ts";
 import { hasPhysicalNameShape } from "./Ownership.ts";
 import type { Providers } from "./Providers.ts";
@@ -69,13 +78,15 @@ export interface ActionProps<
   trigger: ActionTriggerId | ActionTriggerRef;
   /**
    * The handler file. Alchemy bundles it into one CommonJS file and
-   * uploads it as the Action's code (at most 100 KB). The file exports the
-   * trigger's handler, named `onExecute` followed by the trigger in
-   * PascalCase: `onExecutePostLogin`, `onExecuteCredentialsExchange`,
+   * uploads it as the Action's code (at most 100 KB). An async Action's file
+   * exports the trigger's handler, named `onExecute` followed by the trigger
+   * in PascalCase: `onExecutePostLogin`, `onExecuteCredentialsExchange`,
    * `onExecutePreUserRegistration`, `onExecutePostUserRegistration`,
    * `onExecutePostChangePassword`, `onExecuteSendPhoneMessage`, … (see the
-   * Auth0 docs of the trigger). Packages listed in {@link dependencies} are
-   * left as imports for Auth0 to install.
+   * Auth0 docs of the trigger). An effectful Action's `main` is its own file
+   * (`import.meta.url`), and its program returns the handler under that
+   * name. Packages listed in {@link dependencies} are left as imports for
+   * Auth0 to install.
    */
   main: string;
   /**
@@ -88,6 +99,8 @@ export interface ActionProps<
    * npm packages Auth0 installs for the Action, as `name@version`
    * (`"jose@5.9.6"`, `"@scope/pkg@1.0.0"`). A package without a version is
    * installed at `latest`. Imports of these packages stay out of the bundle.
+   * An effectful Action also gets `effect`, at the version installed beside
+   * {@link main}, unless it is listed here.
    */
   dependencies?: string[];
   /**
@@ -164,38 +177,199 @@ export type Action<Env extends Record<string, any> = Record<string, any>> = Reso
   ActionLookup
 >;
 
+/** Auth0's view of the tenant an Action runs in. */
+export interface ActionTenant {
+  /** The tenant's name. */
+  readonly id: string;
+}
+
+/** The request that started the flow. */
+export interface ActionRequest {
+  /** The caller's IP address. */
+  readonly ip: string;
+  /** The hostname the request was sent to. */
+  readonly hostname?: string;
+  /** The caller's user agent. */
+  readonly user_agent?: string;
+}
+
+/** The application of the flow. */
+export interface ActionClient {
+  /** The application's client ID. */
+  readonly client_id: string;
+  /** The application's name. */
+  readonly name: string;
+  /** The application's `client_metadata`. */
+  readonly metadata: Readonly<Record<string, string>>;
+}
+
 /**
- * Handlers an effectful Action returns, named after its trigger
- * (`onExecuteCredentialsExchange`).
+ * The `event` of a `credentials-exchange` Action: a Machine to Machine
+ * application exchanging its credentials for an access token.
+ * @see https://auth0.com/docs/customize/actions/explore-triggers/machine-to-machine-trigger/credentials-exchange-event-object
  */
-export type ActionShape = void | {
-  readonly [handler: `onExecute${string}`]: (
-    event: any,
-    api: any,
-  ) => Effect.Effect<unknown, unknown, unknown>;
-};
+export interface CredentialsExchangeEvent {
+  readonly accessToken: {
+    /** Custom claims already set on the token. */
+    readonly customClaims: Readonly<Record<string, unknown>>;
+    /** Scopes the token is issued with. */
+    readonly scope: ReadonlyArray<string>;
+  };
+  readonly client: ActionClient;
+  readonly request: ActionRequest;
+  /** The API the token is for. */
+  readonly resource_server: { readonly identifier: string };
+  /** The Action's secrets: strings, by name. */
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly tenant: ActionTenant;
+  readonly transaction?: { readonly requested_scopes: ReadonlyArray<string> };
+}
+
+/**
+ * The `api` of a `credentials-exchange` Action.
+ * @see https://auth0.com/docs/customize/actions/explore-triggers/machine-to-machine-trigger/credentials-exchange-api-object
+ */
+export interface CredentialsExchangeApi {
+  readonly access: {
+    /** Refuse the token, answering the caller with `code` and `reason`. */
+    deny(code: string, reason: string): CredentialsExchangeApi;
+  };
+  readonly accessToken: {
+    /** Set a claim on the access token. */
+    setCustomClaim(name: string, value: unknown): CredentialsExchangeApi;
+  };
+}
+
+/**
+ * The `event` of a `post-login` Action: a user logged in.
+ * @see https://auth0.com/docs/customize/actions/explore-triggers/signup-and-login-triggers/login-trigger/post-login-event-object
+ */
+export interface PostLoginEvent {
+  readonly client: ActionClient;
+  readonly connection: {
+    readonly id: string;
+    readonly name: string;
+    readonly strategy: string;
+  };
+  readonly organization?: {
+    readonly id: string;
+    readonly name: string;
+    readonly display_name: string;
+    readonly metadata: Readonly<Record<string, string>>;
+  };
+  readonly request: ActionRequest;
+  /** The Action's secrets: strings, by name. */
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly tenant: ActionTenant;
+  readonly user: {
+    readonly user_id: string;
+    readonly email?: string;
+    readonly email_verified?: boolean;
+    readonly name?: string;
+    readonly app_metadata: Readonly<Record<string, unknown>>;
+    readonly user_metadata: Readonly<Record<string, unknown>>;
+  };
+}
+
+/**
+ * The `api` of a `post-login` Action.
+ * @see https://auth0.com/docs/customize/actions/explore-triggers/signup-and-login-triggers/login-trigger/post-login-api-object
+ */
+export interface PostLoginApi {
+  readonly access: {
+    /** Refuse the login with `reason`. */
+    deny(reason: string): PostLoginApi;
+  };
+  readonly accessToken: {
+    /** Set a claim on the access token. */
+    setCustomClaim(name: string, value: unknown): PostLoginApi;
+  };
+  readonly idToken: {
+    /** Set a claim on the ID token. */
+    setCustomClaim(name: string, value: unknown): PostLoginApi;
+  };
+  readonly user: {
+    /** Set a key of the user's `app_metadata`. */
+    setAppMetadata(key: string, value: unknown): PostLoginApi;
+    /** Set a key of the user's `user_metadata`. */
+    setUserMetadata(key: string, value: unknown): PostLoginApi;
+  };
+}
+
+/**
+ * What an effectful Action's handlers may use: the Action's runtime
+ * context and a `Scope` that closes when the call returns, beside the
+ * HTTP client, secure random and the stack every program gets.
+ */
+export type ActionHandlerServices =
+  | RuntimeContext
+  | Scope.Scope
+  | HttpClient.HttpClient
+  | SecureRandom.SecureRandom
+  | Stack
+  | Stage;
+
+/** A handler of an effectful Action: Auth0's `event` and `api` in, an Effect out. */
+export type ActionHandler<Event = unknown, Api = unknown> = {
+  // Method syntax checks parameters bivariantly, so a handler of a typed
+  // trigger also fits the untyped index signature below.
+  bivariance(event: Event, api: Api): Effect.Effect<unknown, unknown, ActionHandlerServices>;
+}["bivariance"];
+
+/** The handlers of the triggers whose `event` and `api` Alchemy types. */
+export interface ActionHandlers {
+  /** The `credentials-exchange` handler. */
+  readonly onExecuteCredentialsExchange?: ActionHandler<
+    CredentialsExchangeEvent,
+    CredentialsExchangeApi
+  >;
+  /** The `post-login` handler. */
+  readonly onExecutePostLogin?: ActionHandler<PostLoginEvent, PostLoginApi>;
+}
+
+/**
+ * Handlers an effectful Action returns, named `onExecute` followed by its
+ * trigger in PascalCase (`onExecuteCredentialsExchange`). Triggers other
+ * than those of {@link ActionHandlers} take `unknown` `event` and `api`.
+ */
+export type ActionShape =
+  | void
+  | (ActionHandlers & {
+      readonly [handler: `onExecute${string}`]: ActionHandler | undefined;
+    });
 
 /** The runtime context of an `Auth0.Action`. */
 export type ActionRuntimeContext = BaseRuntimeContext;
 
 /**
  * Runtime context of an Action. Values a program captures with `set` become
- * Action secrets; `get` reads them back from the environment the Action's
- * bootstrap provides.
+ * Action secrets; `get` reads them back from the secrets the bootstrap
+ * provides (Auth0 hands them to each call as `event.secrets`, never as
+ * environment variables). `serve` keeps the handlers the program returns,
+ * and the bootstrap reads them back with `shape`.
  */
 const makeActionRuntimeContext = (id: string): ActionRuntimeContext => {
   const env: Record<string, Output.Output> = {};
+  let handlers: Record<string, unknown> = {};
   return {
     Type: "Auth0.Action",
     id,
     env,
-    // oxlint-disable-next-line effecttsgo/process-env-in-effect -- runtime ctx.get must read raw env, never Config (see unpackEnvValue)
-    get: <T>(key: string) => Effect.sync(() => unpackEnvValue<T>(process.env[key])),
+    get: <T>(key: string) =>
+      Effect.gen(function* () {
+        const secrets = yield* ActionSecrets;
+        return unpackEnvValue<T>(secrets[key]);
+      }),
     set: (key, value) =>
       Effect.sync(() => {
         env[key] = value.pipe(Output.map(packEnvValueKeepRedacted));
         return key;
       }),
+    serve: (_fetch, options) =>
+      Effect.sync(() => {
+        handlers = { ...options?.shape };
+      }),
+    shape: () => handlers,
   };
 };
 
@@ -265,6 +439,59 @@ const makeActionRuntimeContext = (id: string): ActionRuntimeContext => {
  *   bind: false,
  * });
  * ```
+ *
+ * ### Effectful Action
+ * Declare the Action as a class whose `main` is its own file
+ * (`import.meta.url`) and whose program returns the trigger's handler,
+ * named `onExecute` followed by the trigger in PascalCase. The program runs
+ * once per Action instance, on its first call, and is where bindings
+ * resolve; the handler runs on every call with Auth0's `event` and `api`
+ * and returns an Effect, in a `Scope` that closes when the call returns.
+ * A failed handler fails the flow.
+ *
+ * Alchemy bundles the file with a bootstrap and has Auth0 install `effect`
+ * at the version installed beside `main`, so the code stays under Auth0's
+ * 100 KB. `env` entries and bound values become Action secrets, read with
+ * `Config` (`Config.String("GREETING")`) or `event.secrets`. Auth0 has no
+ * file system or child processes to offer: the program gets an HTTP client
+ * and secure random, not Node's file system.
+ *
+ * **Example:** Add a claim to Machine to Machine tokens
+ * ```typescript
+ * // src/add-claims.ts
+ * export default class AddClaims extends Auth0.Action<AddClaims>()(
+ *   "AddClaims",
+ *   {
+ *     main: import.meta.url,
+ *     trigger: "credentials-exchange",
+ *     env: { GREETING: "hello" },
+ *   },
+ *   Effect.gen(function* () {
+ *     return {
+ *       onExecuteCredentialsExchange: (
+ *         event: Auth0.CredentialsExchangeEvent,
+ *         api: Auth0.CredentialsExchangeApi,
+ *       ) =>
+ *         Effect.gen(function* () {
+ *           const greeting = yield* Config.String("GREETING");
+ *           api.accessToken.setCustomClaim("https://example.com/greeting", greeting);
+ *           api.accessToken.setCustomClaim("https://example.com/client", event.client.name);
+ *         }),
+ *     };
+ *   }),
+ * ) {}
+ * ```
+ *
+ * ```typescript
+ * // alchemy.run.ts
+ * import AddClaims from "./src/add-claims.ts";
+ *
+ * const action = yield* AddClaims;
+ * ```
+ *
+ * `Auth0.CredentialsExchangeEvent`/`CredentialsExchangeApi` and
+ * `Auth0.PostLoginEvent`/`PostLoginApi` type the `credentials-exchange` and
+ * `post-login` handlers; other triggers' handlers take `unknown`.
  *
  * ### Looking up an existing Action
  * `Action.lookup` references an Action Alchemy doesn't manage. It is read
@@ -461,17 +688,99 @@ const resolveTrigger = Effect.fn(function* (ref: ActionTriggerRef) {
   };
 });
 
-/** Bundles `main` into one CommonJS file: the Action's code. */
+/** `credentials-exchange` → `onExecuteCredentialsExchange`: the handler Auth0 calls. */
+const actionHandlerName = (triggerId: string): string =>
+  `onExecute${triggerId
+    .split(/[^a-zA-Z0-9]+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("")}`;
+
+/**
+ * Packages the bootstrap of an effectful Action loads at runtime and Auth0
+ * installs. Auth0's Node 22 runtime loads them with `require`, which loads
+ * an ES module package such as Effect.
+ */
+const EFFECTFUL_RUNTIME_PACKAGES = ["effect"] as const;
+
+/** The version of `name` installed where Node resolves it from `fromDir`. */
+const installedVersion = Effect.fn(function* (fromDir: string, name: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  let dir = fromDir;
+  while (true) {
+    const manifest = path.join(dir, "node_modules", name, "package.json");
+    if (yield* fs.exists(manifest)) {
+      const text = yield* fs.readFileString(manifest);
+      const version = yield* Effect.try({
+        try: () => (JSON.parse(text) as { version?: unknown }).version,
+        catch: () =>
+          new ActionBundleFailed({
+            message: `Could not read the version of "${name}" (${manifest}).`,
+          }),
+      });
+      return typeof version === "string" ? version : undefined;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
+});
+
+/**
+ * The entry of an effectful Action: the bootstrap builds the program `main`
+ * declares and exports the trigger's handler, which Auth0 calls.
+ */
+const effectfulEntry = (handlerName: string) => (importPath: string) =>
+  `
+import { bootstrap } from "@alchemy.run/auth0/Bootstrap";
+import entrypoint from ${JSON.stringify(importPath)};
+
+export const ${handlerName} = bootstrap(entrypoint, ${JSON.stringify(handlerName)});
+`;
+
+/**
+ * Bundles `main` into one CommonJS file: the Action's code. An async
+ * Action's `main` is bundled as it is; an effectful one is wrapped in the
+ * bootstrap entry, Effect included.
+ */
 const bundleAction = Effect.fn(function* (props: ActionProps) {
   const realMain = yield* TempRoot.resolveMainPath(props.main);
-  // Auth0 installs the declared dependencies: keep their imports.
-  const installed = new Set((props.dependencies ?? []).map((spec) => parseDependency(spec).name));
+  const cwd = yield* TempRoot.findCwdForBundle(realMain);
+  const effectful = props.isExternal !== true;
+  // Auth0 installs the declared dependencies: keep their imports. An
+  // effectful Action also has Auth0 install Effect, at the version `main`
+  // resolves, rather than bundle it (Effect alone is over 100 KB).
+  const declared = (props.dependencies ?? []).map(parseDependency);
+  const runtimeDependencies = effectful
+    ? yield* Effect.forEach(
+        EFFECTFUL_RUNTIME_PACKAGES.filter((name) => !declared.some((dep) => dep.name === name)),
+        (name) =>
+          installedVersion(cwd, name).pipe(
+            Effect.flatMap((version) =>
+              version === undefined
+                ? Effect.fail(
+                    new ActionBundleFailed({
+                      message: `An effectful Action needs "${name}" installed beside ${props.main}; it was not found.`,
+                    }),
+                  )
+                : Effect.succeed({ name, version }),
+            ),
+          ),
+      )
+    : [];
+  const dependencies = [...declared, ...runtimeDependencies];
+  const installed = new Set(dependencies.map((dependency) => dependency.name));
   const configuredExternal = props.bundle?.input?.external;
+  const entryPlugin = effectful
+    ? (yield* Bundle.virtualEntryPlugin)(
+        effectfulEntry(actionHandlerName(triggerOf(props.trigger).id)),
+      )
+    : undefined;
   const output = yield* Bundle.build(
     {
       ...props.bundle?.input,
       input: realMain,
-      cwd: yield* TempRoot.findCwdForBundle(realMain),
+      cwd,
       platform: "node",
       external: (moduleId, parentId, isResolved) => {
         const root = parsePackageRootFromSpecifier(moduleId);
@@ -491,8 +800,12 @@ const bundleAction = Effect.fn(function* (props: ActionProps) {
         ...props.bundle?.input?.resolve,
         conditionNames: [...Bundle.NODE_CONDITION_NAMES],
       },
+      plugins: [props.bundle?.input?.plugins, entryPlugin],
     },
     {
+      // An effectful Action carries Effect and the bootstrap: minify it to
+      // stay under Auth0's 100 KB, keeping names for Effect's spans.
+      ...(effectful ? { minify: true, keepNames: true } : {}),
       ...props.bundle?.output,
       // Auth0 loads the code as a CommonJS module and calls the trigger's
       // `exports.onExecute<Trigger>`.
@@ -512,7 +825,7 @@ const bundleAction = Effect.fn(function* (props: ActionProps) {
   if (bytes > MAX_CODE_BYTES) {
     return yield* new ActionCodeTooLarge({ bytes, maxBytes: MAX_CODE_BYTES });
   }
-  return { code, hash: yield* sha256(code) };
+  return { code, hash: yield* sha256(code), dependencies, effectful };
 });
 
 /** A secret value as Auth0 takes it: a string, kept `Redacted` when it was. */
@@ -677,6 +990,13 @@ export const ActionProvider = () =>
       // this process run one at a time (they are a read and one write).
       const bindingLock = yield* Semaphore.make(1);
       const withBindingLock = bindingLock.withPermits(1);
+      // The bootstrap of an effectful Action builds its program's `Stack`
+      // from these secrets.
+      const stack = yield* Stack;
+      const alchemySecrets = {
+        ALCHEMY_STACK_NAME: stack.name,
+        ALCHEMY_STAGE: stack.stage,
+      };
 
       return Action.Provider.of({
         stables: ["actionId"],
@@ -733,9 +1053,9 @@ export const ActionProvider = () =>
           const trigger = yield* resolveTrigger(triggerOf(news.trigger));
           const bundled = yield* bundleAction(news);
           const runtime = news.runtime ?? trigger.defaultRuntime ?? "node22";
-          const dependencies = (news.dependencies ?? []).map(parseDependency);
+          const dependencies = bundled.dependencies;
           const secrets = desiredSecrets(
-            news.env,
+            bundled.effectful ? { ...news.env, ...alchemySecrets } : news.env,
             (bindings ?? []) as ReadonlyArray<ResourceBinding<ActionBinding>>,
           );
           const secretsHash = yield* hashSecrets(name, secrets);

@@ -6357,10 +6357,10 @@
   "Action": {
    "area": "actions",
    "kind": "runtime",
-   "status": "implemented",
+   "status": "tested",
    "wave": "W2",
    "priority": "P0",
-   "notes": "runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations; async form tested (W2), effectful form missing"
+   "notes": "runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations; both forms tested (W2): effect@4 is an Action npm dependency, the bundle stays under 100 KB"
   },
   "ActionModule": {
    "area": "actions",
@@ -7712,7 +7712,7 @@
    "kind": "runtime",
    "name": "Auth0.Action — effectful form (Platform, main: import.meta.url, onExecute<Trigger> handlers)",
    "area": "actions",
-   "status": "missing",
+   "status": "tested",
    "wave": "W2",
    "notes": "effect shipped as an Action npm dependency, not bundled; fixture on the credentials-exchange trigger"
   },
@@ -7735,8 +7735,9 @@
    "kind": "runtime",
    "name": "Action HostBinding contract + ActionBundle (CJS bundle, effect as a dependency) + Bootstrap",
    "area": "actions",
-   "status": "missing",
-   "wave": "W2"
+   "status": "implemented",
+   "wave": "W2",
+   "notes": "HostBinding env → secrets is untested until the first binding (Auth0Bindings)"
   },
   {
    "kind": "event-source",

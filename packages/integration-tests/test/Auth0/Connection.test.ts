@@ -34,24 +34,29 @@ const enabledClientsOf = (connectionId: string) =>
  * Two single-page apps and a database connection enabled for some of them.
  * Both apps stay deployed in every step.
  */
+const clients = Effect.gen(function* () {
+  const webA = yield* Auth0.Client("WebA", {
+    appType: "spa",
+    callbacks: ["https://a.example.com/callback"],
+  });
+  const webB = yield* Auth0.Client("WebB", {
+    appType: "spa",
+    callbacks: ["https://b.example.com/callback"],
+  });
+  return { webA, webB };
+});
+
 const app = (
   enabledFor: ReadonlyArray<"WebA" | "WebB">,
   settings: Pick<Auth0.ConnectionProps, "displayName" | "options" | "metadata">,
 ) =>
   Effect.gen(function* () {
-    const webA = yield* Auth0.Client("WebA", {
-      appType: "spa",
-      callbacks: ["https://a.example.com/callback"],
-    });
-    const webB = yield* Auth0.Client("WebB", {
-      appType: "spa",
-      callbacks: ["https://b.example.com/callback"],
-    });
-    const clients = { WebA: webA, WebB: webB };
+    const { webA, webB } = yield* clients;
+    const byName = { WebA: webA, WebB: webB };
     const connection = yield* Auth0.Connection("Users", {
       strategy: "auth0",
       ...settings,
-      enabledClients: enabledFor.map((name) => clients[name].clientId),
+      enabledClients: enabledFor.map((name) => byName[name].clientId),
     });
     return { webA, webB, connection };
   });
@@ -62,6 +67,10 @@ test.provider(
     Effect.gen(function* () {
       yield* stack.destroy();
 
+      // Auth0 enables every existing connection for a newly created
+      // application (the tenant's `enable_client_connections` default), so
+      // both apps exist before the connection does.
+      yield* stack.deploy(clients);
       const first = yield* stack.deploy(
         app(["WebA"], {
           displayName: "Alchemy users",

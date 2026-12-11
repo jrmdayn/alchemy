@@ -9,12 +9,12 @@ Statuses: `missing` (to build), `implemented` (built, not live-tested), `tested`
 ## Counts
 
 <!-- counts:start -->
-Rows: 267. missing: 230 · implemented: 2 · tested: 12 · blocked: 12 · out-of-scope: 11
+Rows: 267. missing: 228 · implemented: 2 · tested: 14 · blocked: 12 · out-of-scope: 11
 
 | Kind | missing | implemented | tested | blocked | out-of-scope |
 | --- | --- | --- | --- | --- | --- |
 | scaffold | 0 | 0 | 3 | 0 | 0 |
-| runtime | 2 | 1 | 2 | 0 | 0 |
+| runtime | 0 | 1 | 4 | 0 | 0 |
 | singleton | 29 | 0 | 0 | 1 | 0 |
 | resource | 24 | 0 | 6 | 9 | 0 |
 | event-source | 3 | 0 | 1 | 0 | 0 |
@@ -56,10 +56,10 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | scaffold | @alchemy.run/auth0 package (package.json, Contributions, Providers.ts, registration) | — | tested | W0 | test/Auth0/Credentials.test.ts |
 | scaffold | Auth0.Auth0Auth (AuthProvider, profile fields, CI env vars) | — | tested | W0 | test/Auth0/Credentials.test.ts |
 | scaffold | Auth0.Credentials (fromAuthProvider, client-credentials token cache) | — | tested | W0 | test/Auth0/Credentials.test.ts |
-| runtime | Action HostBinding contract + ActionBundle (CJS bundle, effect as a dependency) + Bootstrap | actions | missing | W2 |  |
-| runtime | Auth0.Action | actions | implemented | W2 | P0; runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations; async form tested (W2), effectful form missing |
+| runtime | Action HostBinding contract + ActionBundle (CJS bundle, effect as a dependency) + Bootstrap | actions | implemented | W2 | HostBinding env → secrets is untested until the first binding (Auth0Bindings) |
+| runtime | Auth0.Action | actions | tested | W2 | P0; runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations; both forms tested (W2): effect@4 is an Action npm dependency, the bundle stays under 100 KB |
 | runtime | Auth0.Action — async form (main → plain handler file, env → secrets) | actions | tested | W2 | fixture on the credentials-exchange trigger |
-| runtime | Auth0.Action — effectful form (Platform, main: import.meta.url, onExecute<Trigger> handlers) | actions | missing | W2 | effect shipped as an Action npm dependency, not bundled; fixture on the credentials-exchange trigger |
+| runtime | Auth0.Action — effectful form (Platform, main: import.meta.url, onExecute<Trigger> handlers) | actions | tested | W2 | effect shipped as an Action npm dependency, not bundled; fixture on the credentials-exchange trigger |
 | runtime | Auth0.InferEnv (types event.secrets for the async form) | actions | tested | W2 |  |
 | singleton | Auth0.BotDetection | attack-protection | missing | W4 | P1; capture-and-restore; plan-gated: run before the trial ends (~2027-01-02) |
 | singleton | Auth0.BreachedPasswordDetection | attack-protection | missing | W4 | P1; capture-and-restore; plan-gated: run before the trial ends (~2027-01-02) |
