@@ -35,3 +35,13 @@ export default Alchemy.Stack(
 ```
 
 [Setup](/auth0/setup) shows how to create the Machine to Machine application and store its credentials.
+
+## Out of scope
+
+The package does not manage these parts of the Management API:
+
+- **Users and their data** (users, sessions, refresh tokens, grants, devices, blocks, logs, organization members and invitations, MFA enrollments): your app creates them at runtime, so they are bindings your code calls, not resources a Stack declares.
+- **Rules and rules configs**: deprecated by Auth0 and at end of life. Use Actions.
+- **Hooks**: deprecated by Auth0; the API is read-only.
+- **Legacy Guardian SMS and phone settings**: deprecated by Auth0. Use the tenant phone provider and phone templates.
+- **Workflow engine**: Auth0 has no durable execution engine to run Effect workflows on. Forms and Flows are no-code, and Actions run for one request only.
