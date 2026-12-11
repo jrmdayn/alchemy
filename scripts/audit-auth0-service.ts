@@ -13,7 +13,7 @@
  *    method and path;
  * 2. compares them with `operations.json`: unclassified operations, stale
  *    entries, entries that name no resource or binding;
- * 3. scans `packages/auth0/src` for resources (`Resource<...>("Auth0.<Name>")`)
+ * 3. scans `packages/auth0/src` for resources (`Resource<...>("Auth0.<Name>")`, `Platform("Auth0.<Name>")`)
  *    and bindings (`Binding.Service<...>("Auth0.<Name>")`), and lists the
  *    in-scope ones still missing, the ones built but still marked `missing`,
  *    and the ones built but not cataloged;
@@ -188,7 +188,8 @@ const implementedBindings = new Map<string, string>();
 for (const file of walk(alchemySrc)) {
   const text = fs.readFileSync(file, "utf8");
   const rel = path.relative(repo, file);
-  for (const m of text.matchAll(/\bResource<\s*\w+\s*>\(\s*"Auth0\.(\w+)"/g))
+  // Runtimes are built with core's `Platform("Auth0.<Name>", …)`.
+  for (const m of text.matchAll(/\b(?:Resource<\s*\w+\s*>|Platform)\(\s*"Auth0\.(\w+)"/g))
     implementedResources.set(m[1]!, rel);
   for (const m of text.matchAll(/\bBinding\.Service<\s*\w+\s*>(?:\(\))?\(\s*"Auth0\.(\w+)"/g))
     implementedBindings.set(m[1]!, rel);

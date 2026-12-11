@@ -153,9 +153,13 @@ const TRUNCATED_PHYSICAL_NAME_SUFFIX = /[a-z2-7]{24}$/;
 
 /**
  * Whether a name has the shape of an Alchemy physical name, from any stack.
- * `list` keeps only these for objects owned by name.
+ * `list` keeps only these for objects owned by name. `maxLength` is the
+ * length the names were generated with (Actions allow 63 characters).
  */
-export const hasPhysicalNameShape = (name: string | undefined): boolean =>
+export const hasPhysicalNameShape = (
+  name: string | undefined,
+  maxLength: number = TRUNCATED_PHYSICAL_NAME_LENGTH,
+): boolean =>
   name !== undefined &&
   (PHYSICAL_NAME_SUFFIX.test(name) ||
-    (name.length === TRUNCATED_PHYSICAL_NAME_LENGTH && TRUNCATED_PHYSICAL_NAME_SUFFIX.test(name)));
+    (name.length === maxLength && TRUNCATED_PHYSICAL_NAME_SUFFIX.test(name)));

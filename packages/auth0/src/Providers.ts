@@ -4,6 +4,7 @@ import { ProfileStoreLive } from "alchemy/Auth/Profile";
 import * as Provider from "alchemy/Provider";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
+import { Action, ActionProvider } from "./Action.ts";
 import { Auth0Auth } from "./AuthProvider.ts";
 import { Client, ClientProvider } from "./Client.ts";
 import { ClientGrant, ClientGrantProvider } from "./ClientGrant.ts";
@@ -28,10 +29,19 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
 export const providers = () =>
   Layer.effect(
     Providers,
-    Provider.collection([Client, ClientGrant, Connection, Organization, ResourceServer, Role]),
+    Provider.collection([
+      Action,
+      Client,
+      ClientGrant,
+      Connection,
+      Organization,
+      ResourceServer,
+      Role,
+    ]),
   ).pipe(
     Layer.provide(
       Layer.mergeAll(
+        ActionProvider(),
         ClientProvider(),
         ClientGrantProvider(),
         ConnectionProvider(),

@@ -9,15 +9,15 @@ Statuses: `missing` (to build), `implemented` (built, not live-tested), `tested`
 ## Counts
 
 <!-- counts:start -->
-Rows: 267. missing: 234 · implemented: 1 · tested: 9 · blocked: 12 · out-of-scope: 11
+Rows: 267. missing: 230 · implemented: 2 · tested: 12 · blocked: 12 · out-of-scope: 11
 
 | Kind | missing | implemented | tested | blocked | out-of-scope |
 | --- | --- | --- | --- | --- | --- |
 | scaffold | 0 | 0 | 3 | 0 | 0 |
-| runtime | 5 | 0 | 0 | 0 | 0 |
+| runtime | 2 | 1 | 2 | 0 | 0 |
 | singleton | 29 | 0 | 0 | 1 | 0 |
 | resource | 24 | 0 | 6 | 9 | 0 |
-| event-source | 4 | 0 | 0 | 0 | 0 |
+| event-source | 3 | 0 | 1 | 0 | 0 |
 | binding | 137 | 0 | 0 | 1 | 0 |
 | bindings-module | 1 | 0 | 0 | 1 | 0 |
 | workflow-engine | 0 | 0 | 0 | 0 | 1 |
@@ -57,10 +57,10 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | scaffold | Auth0.Auth0Auth (AuthProvider, profile fields, CI env vars) | — | tested | W0 | test/Auth0/Credentials.test.ts |
 | scaffold | Auth0.Credentials (fromAuthProvider, client-credentials token cache) | — | tested | W0 | test/Auth0/Credentials.test.ts |
 | runtime | Action HostBinding contract + ActionBundle (CJS bundle, effect as a dependency) + Bootstrap | actions | missing | W2 |  |
-| runtime | Auth0.Action | actions | missing | W2 | P0; runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations |
-| runtime | Auth0.Action — async form (main → plain handler file, env → secrets) | actions | missing | W2 | fixture on the credentials-exchange trigger |
+| runtime | Auth0.Action | actions | implemented | W2 | P0; runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations; async form tested (W2), effectful form missing |
+| runtime | Auth0.Action — async form (main → plain handler file, env → secrets) | actions | tested | W2 | fixture on the credentials-exchange trigger |
 | runtime | Auth0.Action — effectful form (Platform, main: import.meta.url, onExecute<Trigger> handlers) | actions | missing | W2 | effect shipped as an Action npm dependency, not bundled; fixture on the credentials-exchange trigger |
-| runtime | Auth0.InferEnv (types event.secrets for the async form) | actions | missing | W2 |  |
+| runtime | Auth0.InferEnv (types event.secrets for the async form) | actions | tested | W2 |  |
 | singleton | Auth0.BotDetection | attack-protection | missing | W4 | P1; capture-and-restore; plan-gated: run before the trial ends (~2027-01-02) |
 | singleton | Auth0.BreachedPasswordDetection | attack-protection | missing | W4 | P1; capture-and-restore; plan-gated: run before the trial ends (~2027-01-02) |
 | singleton | Auth0.BruteForceProtection | attack-protection | missing | W4 | P1; capture-and-restore |
@@ -130,7 +130,7 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | resource | Auth0.UserAttributeProfile | user-attribute-profiles | missing | W5b | P3; EA: GET answers 200 |
 | resource | Auth0.VerifiableCredentialTemplate | verifiable-credentials | blocked: vendor approval — GET /verifiable-credentials/verification/templates → 403 feature_not_enabled 'This feature is not enabled for this tenant.' | — | P3 |
 | resource | Auth0.WorkloadIdentityIssuer | workload-identity-issuers | blocked: vendor approval (Early Access) — GET /workload-identity-issuers → 403 insufficient_scope 'Insufficient scope, expected any of: read:workload_identity_issuers' | — | P1; unblocks the keyless binding path |
-| event-source | Auth0.Action trigger binding (trigger-bound triggers: post-login, credentials-exchange, pre/post-user-registration, post-change-password, send-phone-message, password-reset-post-challenge, custom-phone-provider, custom-email-provider) | actions | missing | W2 | entity-bound triggers ride on TokenExchangeProfile (custom-token-exchange), EventStream (event-stream), Connection (password-hash-migration), mcp-tool |
+| event-source | Auth0.Action trigger binding (trigger-bound triggers: post-login, credentials-exchange, pre/post-user-registration, post-change-password, send-phone-message, password-reset-post-challenge, custom-phone-provider, custom-email-provider) | actions | tested | W2 | entity-bound triggers ride on TokenExchangeProfile (custom-token-exchange), EventStream (event-stream), Connection (password-hash-migration), mcp-tool |
 | event-source | Auth0.EventStreamEventSource (webhook destination → a runtime's webhook; eventbridge → AWS; action → Auth0.Action) | event-streams | missing | W3 | plan-gated: run before the trial ends (~2027-01-02) |
 | event-source | Auth0.EventSubscription (GET /events Server-Sent Events, cursor resume; long-running hosts only) | events | missing | W3 | needs SSE support in distilled (see distilled rows) |
 | event-source | Auth0.LogStreamEventSource (http log stream → a runtime's webhook; eventbridge sink → AWS partner event source) | log-streams | missing | W3 | plan-gated: run before the trial ends (~2027-01-02) |

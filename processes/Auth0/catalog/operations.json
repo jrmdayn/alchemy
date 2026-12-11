@@ -6357,10 +6357,10 @@
   "Action": {
    "area": "actions",
    "kind": "runtime",
-   "status": "missing",
+   "status": "implemented",
    "wave": "W2",
    "priority": "P0",
-   "notes": "runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations"
+   "notes": "runtime (effectful + async); binds itself to trigger-bound triggers; ownership: name prefix, never installed integrations; async form tested (W2), effectful form missing"
   },
   "ActionModule": {
    "area": "actions",
@@ -7720,7 +7720,7 @@
    "kind": "runtime",
    "name": "Auth0.Action — async form (main → plain handler file, env → secrets)",
    "area": "actions",
-   "status": "missing",
+   "status": "tested",
    "wave": "W2",
    "notes": "fixture on the credentials-exchange trigger"
   },
@@ -7728,7 +7728,7 @@
    "kind": "runtime",
    "name": "Auth0.InferEnv (types event.secrets for the async form)",
    "area": "actions",
-   "status": "missing",
+   "status": "tested",
    "wave": "W2"
   },
   {
@@ -7742,7 +7742,7 @@
    "kind": "event-source",
    "name": "Auth0.Action trigger binding (trigger-bound triggers: post-login, credentials-exchange, pre/post-user-registration, post-change-password, send-phone-message, password-reset-post-challenge, custom-phone-provider, custom-email-provider)",
    "area": "actions",
-   "status": "missing",
+   "status": "tested",
    "wave": "W2",
    "notes": "entity-bound triggers ride on TokenExchangeProfile (custom-token-exchange), EventStream (event-stream), Connection (password-hash-migration), mcp-tool"
   },
