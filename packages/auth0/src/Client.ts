@@ -192,7 +192,7 @@ export type Client = Resource<
  *   grantTypes: ["client_credentials"],
  * });
  * yield* Auth0.ClientGrant("WorkerReadsOrders", {
- *   client: worker.clientId,
+ *   clientId: worker.clientId,
  *   audience: api.identifier,
  *   scope: ["read:orders"],
  * });

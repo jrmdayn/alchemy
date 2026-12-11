@@ -7,7 +7,9 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import { Auth0Auth } from "./AuthProvider.ts";
 import { Client, ClientProvider } from "./Client.ts";
+import { ClientGrant, ClientGrantProvider } from "./ClientGrant.ts";
 import * as Credentials from "./Credentials.ts";
+import { ResourceServer, ResourceServerProvider } from "./ResourceServer.ts";
 
 export { Credentials } from "@distilled.cloud/auth0/Credentials";
 
@@ -21,8 +23,10 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
  * credentials, retry policy and HTTP client the resource providers use.
  */
 export const providers = () =>
-  Layer.effect(Providers, Provider.collection([Client])).pipe(
-    Layer.provide(Layer.mergeAll(ClientProvider())),
+  Layer.effect(Providers, Provider.collection([Client, ClientGrant, ResourceServer])).pipe(
+    Layer.provide(
+      Layer.mergeAll(ClientProvider(), ClientGrantProvider(), ResourceServerProvider()),
+    ),
     Layer.provideMerge(Layer.succeed(Auth0Retry, DeployRetry.policy)),
     Layer.provideMerge(Credentials.providedOrDefault()),
     Layer.provideMerge(FetchHttpClient.layer),

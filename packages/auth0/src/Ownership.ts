@@ -99,8 +99,18 @@ export const isAlchemyManaged = (metadata: ObservedMetadata): boolean => {
 const PHYSICAL_NAME_SUFFIX = /-[a-z2-7]{16}$/;
 
 /**
+ * A physical name longer than 64 characters is truncated to exactly 64: the
+ * prefix is cut and the name ends with 8 base32 characters of a hash of the
+ * full name followed by the 16 of the instance id, with no `-` between them.
+ */
+const TRUNCATED_PHYSICAL_NAME_LENGTH = 64;
+const TRUNCATED_PHYSICAL_NAME_SUFFIX = /[a-z2-7]{24}$/;
+
+/**
  * Whether a name has the shape of an Alchemy physical name, from any stack.
  * `list` keeps only these for objects owned by name.
  */
 export const hasPhysicalNameShape = (name: string | undefined): boolean =>
-  name !== undefined && PHYSICAL_NAME_SUFFIX.test(name);
+  name !== undefined &&
+  (PHYSICAL_NAME_SUFFIX.test(name) ||
+    (name.length === TRUNCATED_PHYSICAL_NAME_LENGTH && TRUNCATED_PHYSICAL_NAME_SUFFIX.test(name)));
