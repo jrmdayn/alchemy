@@ -162,7 +162,9 @@ const invalid = catalog.operations.flatMap((o) => {
   if (!CATEGORIES.includes(o.category)) problems.push(`unknown category ${o.category}`);
   if (o.category === "resource-lifecycle" && !(o.resource && catalog.resources[o.resource]))
     problems.push(`resource ${o.resource} is not in resources`);
-  if (o.category === "binding" && !(o.binding && catalog.bindings[o.binding]))
+  if (o.category === "binding" && !o.binding) problems.push("binding without a name");
+  // A lifecycle read that users also call at runtime names its binding too.
+  if (o.binding && !catalog.bindings[o.binding])
     problems.push(`binding ${o.binding} is not in bindings`);
   if (o.category === "event-source" && !o.eventSource) problems.push("event source without a name");
   if (o.category === "internal" && !o.reason) problems.push("internal without a reason");
@@ -255,7 +257,7 @@ const opsTable = (area: string) => {
       (o) =>
         `| \`${o.operation}\` | ${o.module === "ea" ? "EA" : ""} | \`${o.method} ${o.path}\` | ${cell(
           o.scopes.join(", "),
-        )} | ${o.category} | ${o.resource ?? o.binding ?? o.eventSource ?? ""} | ${cell(
+        )} | ${o.category} | ${[o.resource, o.binding, o.eventSource].filter(Boolean).join(", ")} | ${cell(
           o.category === "internal" ? o.reason : o.role,
         )} |`,
     ),

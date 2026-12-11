@@ -4143,7 +4143,8 @@
    ],
    "category": "resource-lifecycle",
    "resource": "Organization",
-   "role": "observe by name (adoption, create race)"
+   "role": "observe by name (adoption, create race)",
+   "binding": "GetOrganizationByName"
   },
   {
    "operation": "getOrganization",
@@ -4157,7 +4158,8 @@
    ],
    "category": "resource-lifecycle",
    "resource": "Organization",
-   "role": "read"
+   "role": "read",
+   "binding": "GetOrganization"
   },
   {
    "operation": "getOrganizationClient",
@@ -4332,7 +4334,8 @@
    ],
    "category": "resource-lifecycle",
    "resource": "Organization",
-   "role": "list"
+   "role": "list",
+   "binding": "ListOrganizations"
   },
   {
    "operation": "getSearch",
@@ -4996,7 +4999,8 @@
    ],
    "category": "resource-lifecycle",
    "resource": "Role",
-   "role": "read"
+   "role": "read",
+   "binding": "GetRole"
   },
   {
    "operation": "getRoleGroups",
@@ -5034,7 +5038,8 @@
    ],
    "category": "resource-lifecycle",
    "resource": "Role",
-   "role": "list"
+   "role": "list",
+   "binding": "ListRoles"
   },
   {
    "operation": "getRoleUser",
@@ -7150,6 +7155,20 @@
    "status": "missing",
    "wave": "W6c"
   },
+  "GetOrganization": {
+   "area": "organizations",
+   "boundTo": "Organization",
+   "status": "missing",
+   "wave": "W6b",
+   "notes": "also a lifecycle read of Organization"
+  },
+  "GetOrganizationByName": {
+   "area": "organizations",
+   "boundTo": "tenant",
+   "status": "missing",
+   "wave": "W6b",
+   "notes": "also a lifecycle read of Organization"
+  },
   "GetOrganizationInvitation": {
    "area": "organizations",
    "boundTo": "Organization",
@@ -7161,6 +7180,13 @@
    "boundTo": "tenant",
    "status": "missing",
    "wave": "W6a"
+  },
+  "GetRole": {
+   "area": "roles",
+   "boundTo": "Role",
+   "status": "missing",
+   "wave": "W6b",
+   "notes": "also a lifecycle read of Role"
   },
   "GetSession": {
    "area": "sessions",
@@ -7333,6 +7359,13 @@
    "wave": "W6b",
    "notes": "EA"
   },
+  "ListOrganizations": {
+   "area": "organizations",
+   "boundTo": "tenant",
+   "status": "missing",
+   "wave": "W6b",
+   "notes": "also a lifecycle read of Organization"
+  },
   "ListRefreshTokens": {
    "area": "refresh-tokens",
    "boundTo": "tenant",
@@ -7351,6 +7384,13 @@
    "boundTo": "Role",
    "status": "missing",
    "wave": "W6b"
+  },
+  "ListRoles": {
+   "area": "roles",
+   "boundTo": "tenant",
+   "status": "missing",
+   "wave": "W6b",
+   "notes": "also a lifecycle read of Role"
   },
   "ListSigningKeys": {
    "area": "keys",
