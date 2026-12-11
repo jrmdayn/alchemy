@@ -9,16 +9,16 @@ Statuses: `missing` (to build), `implemented` (built, not live-tested), `tested`
 ## Counts
 
 <!-- counts:start -->
-Rows: 262. missing: 235 · implemented: 1 · tested: 3 · blocked: 12 · out-of-scope: 11
+Rows: 267. missing: 234 · implemented: 1 · tested: 9 · blocked: 12 · out-of-scope: 11
 
 | Kind | missing | implemented | tested | blocked | out-of-scope |
 | --- | --- | --- | --- | --- | --- |
 | scaffold | 0 | 0 | 3 | 0 | 0 |
 | runtime | 5 | 0 | 0 | 0 | 0 |
 | singleton | 29 | 0 | 0 | 1 | 0 |
-| resource | 30 | 0 | 0 | 9 | 0 |
+| resource | 24 | 0 | 6 | 9 | 0 |
 | event-source | 4 | 0 | 0 | 0 | 0 |
-| binding | 132 | 0 | 0 | 1 | 0 |
+| binding | 137 | 0 | 0 | 1 | 0 |
 | bindings-module | 1 | 0 | 0 | 1 | 0 |
 | workflow-engine | 0 | 0 | 0 | 0 | 1 |
 | example | 7 | 0 | 0 | 0 | 0 |
@@ -93,13 +93,13 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | singleton | Auth0.Tenant | tenants | missing | W4 | P1; capture-and-restore; label auth0:tenant |
 | resource | Auth0.ActionModule | actions | missing | W2 | P2; EA: GET /actions/modules answers 200 on the test tenant; probe create in the wave, else blocked: vendor approval |
 | resource | Auth0.Agent | agents | blocked: vendor approval (Early Access) — GET /agents → 403 insufficient_scope 'Insufficient scope, expected any of: read:agents' (the scope cannot be granted until EA is enabled) | — | P3 |
-| resource | Auth0.ClientGrant | client-grants | missing | W1 | P0; replace on client_id/audience/subject_type/default_for; ownership: owned client or owned audience; never is_system or the credentials' own grant |
+| resource | Auth0.ClientGrant | client-grants | tested | W1 | P0; replace on client_id/audience/subject_type/default_for; ownership: owned client or owned audience; never is_system or the credentials' own grant; Management API grants only for Alchemy-managed clients |
 | resource | Auth0.ClientProfile | client-profiles | missing | W5b | P3; EA: GET answers 200; one profile per tenant (409 on a second) |
 | resource | Auth0.CimdClient | clients | missing | W5b | P3; needs Tenant.client_id_metadata_document_supported; identity = metadata document URL |
-| resource | Auth0.Client | clients | missing | W1 | P0; ownership: client_metadata markers; never lists the global client, Default App or the credentials' own client |
+| resource | Auth0.Client | clients | tested | W1 | P0; ownership: client_metadata markers; never lists the global client, Default App or the credentials' own client |
 | resource | Auth0.ClientCredential | clients | missing | W5b | P2; public key / certificate on a Client; replace on everything but expires_at; fixture PEMs checked in |
 | resource | Auth0.ConnectionProfile | connection-profiles | missing | W5b | P3; ownership: name prefix |
-| resource | Auth0.Connection | connections | missing | W1 | P0; + enabled clients; replace on name/strategy; ownership: metadata markers; never the default database or social connections |
+| resource | Auth0.Connection | connections | tested | W1 | P0; + enabled clients; replace on name/strategy; ownership: metadata markers; never the default database or social connections |
 | resource | Auth0.ConnectionDirectoryProvisioning | connections | missing | W5a | P3; child of a Google Workspace/Okta Connection; + synchronized groups; plan-gated: run before the trial ends (~2027-01-02) |
 | resource | Auth0.ConnectionKey | connections | missing | W5b | P3; provisions signing/encryption keys on okta/oidc/samlp connections; no delete API (delete forgets) |
 | resource | Auth0.ConnectionScimConfiguration | connections | missing | W5a | P2; child of an enterprise Connection; plan-gated: run before the trial ends (~2027-01-02) |
@@ -117,14 +117,14 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | resource | Auth0.NetworkAclKey | keys | blocked: payment (Enterprise) + Early Access — GET /keys/network-acls → 403 insufficient_entitlement 'Please upgrade your subscription to enable Network ACL Management.' | — | P3 |
 | resource | Auth0.LogStream | log-streams | missing | W3 | P1; replace on type; ownership: name prefix; plan-gated: run before the trial ends (~2027-01-02) |
 | resource | Auth0.NetworkAcl | network-acls | missing | W5a | P2; ownership: description prefix (no name or metadata); plan-gated: run before the trial ends (~2027-01-02) |
-| resource | Auth0.Organization | organizations | missing | W1 | P0; + enabled connections; ownership: metadata markers |
+| resource | Auth0.Organization | organizations | tested | W1 | P0; + enabled connections; ownership: metadata markers |
 | resource | Auth0.OrganizationClient | organizations | missing | W5b | P3; EA, not probed: probe in the wave |
 | resource | Auth0.OrganizationClientGrant | organizations | missing | W5b | P2; existence-only association (organization, client grant) |
 | resource | Auth0.OrganizationDiscoveryDomain | organizations | missing | W5b | P2; replace on domain; verification needs a DNS TXT record (Cloudflare test zone) |
 | resource | Auth0.Portal | portals | blocked: vendor approval (Early Access) — GET /portals → 403 feature_not_enabled 'This feature is not enabled for this tenant.' | — | P3 |
 | resource | Auth0.RateLimitPolicy | rate-limit-policies | missing | W5b | P3; EA: GET answers 200; replace on resource/consumer/consumer_selector |
-| resource | Auth0.ResourceServer | resource-servers | missing | W1 | P0; + scopes; replace on identifier; ownership: name prefix (no metadata); never is_system |
-| resource | Auth0.Role | roles | missing | W1 | P0; + permissions; replace on type/owner_id (EA); ownership: name prefix |
+| resource | Auth0.ResourceServer | resource-servers | tested | W1 | P0; + scopes; replace on identifier; ownership: name prefix (no metadata); never is_system |
+| resource | Auth0.Role | roles | tested | W1 | P0; + permissions; replace on type/owner_id (EA); ownership: name prefix |
 | resource | Auth0.SelfServiceProfile | self-service-profiles | missing | W5a | P2; ownership: name prefix; plan-gated: run before the trial ends (~2027-01-02) |
 | resource | Auth0.TokenExchangeProfile | token-exchange-profiles | missing | W5a | P2; replace on type/action_id; needs a custom-token-exchange Action; nuke before Action; plan-gated: run before the trial ends (~2027-01-02) |
 | resource | Auth0.UserAttributeProfile | user-attribute-profiles | missing | W5b | P3; EA: GET answers 200 |
@@ -187,6 +187,8 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | binding | Auth0.AssignOrganizationMemberRoles | organizations | missing | W6b | bound to Organization; scope create:organization_member_roles |
 | binding | Auth0.CreateOrganizationInvitation | organizations | missing | W6b | bound to Organization; scope create:organization_invitations |
 | binding | Auth0.DeleteOrganizationInvitation | organizations | missing | W6b | bound to Organization; scope delete:organization_invitations |
+| binding | Auth0.GetOrganization | organizations | missing | W6b | bound to Organization; scope read:organizations; also a lifecycle read of Organization |
+| binding | Auth0.GetOrganizationByName | organizations | missing | W6b | bound to tenant; scope read:organizations; also a lifecycle read of Organization |
 | binding | Auth0.GetOrganizationInvitation | organizations | missing | W6b | bound to Organization; scope read:organization_invitations |
 | binding | Auth0.ListOrganizationGroupRoles | organizations | missing | W6b | bound to Organization; scope read:organization_group_roles |
 | binding | Auth0.ListOrganizationGroups | organizations | missing | W6b | bound to Organization; scope read:organization_groups |
@@ -197,6 +199,7 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | binding | Auth0.ListOrganizationMembers | organizations | missing | W6b | bound to Organization; scope read:organization_members |
 | binding | Auth0.ListOrganizationRoleGroups | organizations | missing | W6b | bound to Organization; scope read:roles; EA |
 | binding | Auth0.ListOrganizationRoleMembers | organizations | missing | W6b | bound to Organization; scope read:roles; EA |
+| binding | Auth0.ListOrganizations | organizations | missing | W6b | bound to tenant; scope read:organizations; also a lifecycle read of Organization |
 | binding | Auth0.RemoveOrganizationGroupRoles | organizations | missing | W6b | bound to Organization; scope delete:organization_group_roles |
 | binding | Auth0.RemoveOrganizationMemberRoles | organizations | missing | W6b | bound to Organization; scope delete:organization_member_roles |
 | binding | Auth0.RemoveOrganizationMembers | organizations | missing | W6b | bound to Organization; scope delete:organization_members |
@@ -207,7 +210,9 @@ Order: W1 → W2 → (W3, W4, W5a in parallel, one distilled patch owner at a ti
 | binding | Auth0.UpdateRefreshToken | refresh-tokens | missing | W6a | bound to tenant; scope update:refresh_tokens |
 | binding | Auth0.AssignRoleGroups | roles | missing | W6b | bound to Role; scope create:group_roles |
 | binding | Auth0.AssignRoleUsers | roles | missing | W6b | bound to Role; scope update:roles |
+| binding | Auth0.GetRole | roles | missing | W6b | bound to Role; scope read:roles; also a lifecycle read of Role |
 | binding | Auth0.ListRoleGroups | roles | missing | W6b | bound to Role; scope read:group_roles |
+| binding | Auth0.ListRoles | roles | missing | W6b | bound to tenant; scope read:roles; also a lifecycle read of Role |
 | binding | Auth0.ListRoleUsers | roles | missing | W6b | bound to Role; scope read:users |
 | binding | Auth0.RemoveRoleGroups | roles | missing | W6b | bound to Role; scope delete:group_roles |
 | binding | Auth0.CreateSsoTicket | self-service-profiles | missing | W6b | bound to SelfServiceProfile; scope create:sso_access_tickets |

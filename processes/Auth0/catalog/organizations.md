@@ -135,8 +135,8 @@ P0 (Organization, wave W1), P2 (sub-resources, wave W5b), bindings wave W6b.
 | `getInvitations` |  | `GET /organizations/{id}/invitations` | read:organization_invitations | binding | ListOrganizationInvitations |  |
 | `getInvitationsByInvitationId` |  | `GET /organizations/{id}/invitations/{invitation_id}` | read:organization_invitations | binding | GetOrganizationInvitation |  |
 | `getNameByDiscoveryDomain` |  | `GET /organizations/{id}/discovery-domains/name/{discovery_domain}` | read:organization_discovery_domains | resource-lifecycle | OrganizationDiscoveryDomain | observe by domain (adoption, create race) |
-| `getNameByName` |  | `GET /organizations/name/{name}` | read:organizations | resource-lifecycle | Organization | observe by name (adoption, create race) |
-| `getOrganization` |  | `GET /organizations/{id}` | read:organizations, read:organizations_summary | resource-lifecycle | Organization | read |
+| `getNameByName` |  | `GET /organizations/name/{name}` | read:organizations | resource-lifecycle | Organization, GetOrganizationByName | observe by name (adoption, create race) |
+| `getOrganization` |  | `GET /organizations/{id}` | read:organizations, read:organizations_summary | resource-lifecycle | Organization, GetOrganization | read |
 | `getOrganizationClient` | EA | `GET /organizations/{id}/clients/{client_id}` | read:organization_clients | resource-lifecycle | OrganizationClient | read |
 | `getOrganizationClientGrants` |  | `GET /organizations/{id}/client-grants` | read:organization_client_grants | resource-lifecycle | OrganizationClientGrant | read / list |
 | `getOrganizationClients` | EA | `GET /organizations/{id}/clients` | read:organization_clients | resource-lifecycle | OrganizationClient | list |
@@ -150,7 +150,7 @@ P0 (Organization, wave W1), P2 (sub-resources, wave W5b), bindings wave W6b.
 | `getOrganizationMembers` |  | `GET /organizations/{id}/members` | read:organization_members | binding | ListOrganizationMembers |  |
 | `getOrganizationRoleGroups` | EA | `GET /organizations/{organization_id}/roles/{role_id}/groups` | read:roles, read:organization_groups | binding | ListOrganizationRoleGroups |  |
 | `getOrganizationRoleMembers` | EA | `GET /organizations/{id}/roles/{role_id}/members` | read:roles, read:organization_members | binding | ListOrganizationRoleMembers |  |
-| `getOrganizations` |  | `GET /organizations` | read:organizations, read:organizations_summary | resource-lifecycle | Organization | list |
+| `getOrganizations` |  | `GET /organizations` | read:organizations, read:organizations_summary | resource-lifecycle | Organization, ListOrganizations | list |
 | `getSearch` | EA | `GET /organizations/search` | read:organizations, read:organizations_summary | internal |  | EA duplicate of getOrganizations with a search filter |
 | `patchDiscoveryDomainsByDiscoveryDomainId` |  | `PATCH /organizations/{id}/discovery-domains/{discovery_domain_id}` | update:organization_discovery_domains | resource-lifecycle | OrganizationDiscoveryDomain | update / mark verified |
 | `patchEnabledConnectionsByConnectionId` |  | `PATCH /organizations/{id}/enabled_connections/{connectionId}` | update:organization_connections | resource-lifecycle | Organization | sync an enabled connection's settings |

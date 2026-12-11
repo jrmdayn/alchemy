@@ -94,7 +94,41 @@ connections. `README.md` in the catalog says how each guard works.
 3. Wave 1 also adds the pagination traits and the resource-specific not-found
    tags its resources need, as distilled patches.
 
+## Wave 1 (done, 2026-12-11)
+
+Client, ClientGrant, ResourceServer, Role, Connection and Organization are
+`tested`: `pnpm test:integration test/Auth0 --retry 0` passes 10 of 10, and
+the tenant holds only its standing objects afterwards. Distilled commit
+`a054fd0d9` (branch `feat/auth0-client-credentials`) adds the pagination
+traits (`paginateOffset` for `page`/`per_page`, `paginateCursor` for
+`from`/`take`) and the not-found tags (`ClientNotFound`,
+`ClientGrantNotFound`, `ResourceServerNotFound`, `ConnectionNotFound`,
+`RoleNotFound`, `OrganizationNotFound`).
+
+What wave 1 learned:
+
+- **Ownership.** Clients and Connections carry `alchemy::stack/stage/id` in
+  their metadata. Organization metadata keys must match
+  `/^[a-zA-Z0-9]\w*$/`, so Organizations carry `alchemy_stack/stage/id`
+  (`organizationMetadataKeys` in `Ownership.ts`). ResourceServers and Roles
+  have no metadata: they are owned by their generated name
+  (`hasPhysicalNameShape`, which also matches names cut to 64 characters).
+  ClientGrants are owned through their client or their API.
+- **Metadata updates.** Client and Connection metadata PATCH merges, and
+  `null` removes a key. Organization metadata PATCH replaces the whole map
+  and rejects `null`.
+- **Management API grants.** A ClientGrant on the Management API is allowed
+  only for a Client carrying Alchemy's markers (needed by the per-host
+  binding clients of W2). The deploy's own grant is never touched.
+- **Rate limit.** The tenant-wide bucket answers 429 "Global limit has been
+  reached" when several test files run together. `internal/Retry.ts` waits 1
+  to 10 seconds between throttled attempts, up to 12 retries.
+- **Connections.** `options` PATCH replaces the whole object: the provider
+  sends what Auth0 holds merged with the props. `show_as_button: false` on an
+  organization's enabled connection works only for enterprise connections.
+
 ## Next step
 
-Wave 1 from `INDEX.md`: Client, ClientGrant, ResourceServer, Role, Connection,
-Organization, each with its own live test.
+Wave 2 from `INDEX.md`: `Auth0.Action` (effectful and async forms, trigger
+binding, `InferEnv`, bundle), ActionModule (EA), and the `Auth0Bindings`
+keyed path.

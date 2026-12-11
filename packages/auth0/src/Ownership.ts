@@ -1,22 +1,52 @@
 import { createInternalTags, diffTags } from "alchemy/Tags";
 import * as Effect from "effect/Effect";
 
+/** The three metadata keys that mark an object as Alchemy's. */
+export interface MetadataMarkerKeys {
+  readonly stack: string;
+  readonly stage: string;
+  readonly id: string;
+}
+
 /**
  * The metadata keys Alchemy writes on the Auth0 objects that carry a
- * metadata map (`Client.client_metadata`, `Connection.metadata`,
- * `Organization.metadata`). Auth0 accepts `:` in keys, so they are the same
- * `alchemy::*` keys every other provider uses.
+ * metadata map (`Client.client_metadata`, `Connection.metadata`). Auth0
+ * accepts `:` in their keys, so they are the same `alchemy::*` keys every
+ * other provider uses.
  *
  * A Client or Connection holds at most 10 metadata keys, so 7 are left for
- * user metadata; an Organization holds 25.
+ * user metadata.
  */
 export const alchemyMetadataKeys = {
   stack: "alchemy::stack",
   stage: "alchemy::stage",
   id: "alchemy::id",
-} as const;
+} as const satisfies MetadataMarkerKeys;
+
+/**
+ * The metadata keys Alchemy writes on an Organization. Organization metadata
+ * keys must match `^[a-zA-Z0-9]\w*$` (`POST /organizations` answers 400
+ * "Metadata keys not matching regex '/^[a-zA-Z0-9]\w*$/' are not allowed",
+ * observed 2026-12-11), so they use `_` instead of `::`. An Organization
+ * holds at most 25 metadata keys, so 22 are left for user metadata.
+ */
+export const organizationMetadataKeys = {
+  stack: "alchemy_stack",
+  stage: "alchemy_stage",
+  id: "alchemy_id",
+} as const satisfies MetadataMarkerKeys;
 
 const MARKER_PREFIX = "alchemy::";
+
+/** This resource's markers under the given keys. */
+const markersOf = Effect.fn(function* (id: string, keys: MetadataMarkerKeys) {
+  const tags = yield* createInternalTags(id);
+  return {
+    [keys.stack]: tags["alchemy::stack"],
+    [keys.stage]: tags["alchemy::stage"],
+    [keys.id]: tags["alchemy::id"],
+  } as Record<string, string>;
+});
 
 /** Auth0 caps metadata values at 255 characters. */
 const MAX_METADATA_VALUE = 255;
@@ -32,17 +62,25 @@ const stringEntries = (metadata: ObservedMetadata): Record<string, string> =>
   );
 
 /** The user's metadata, without Alchemy's markers. */
-export const userMetadata = (metadata: ObservedMetadata): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(stringEntries(metadata)).filter(([key]) => !key.startsWith(MARKER_PREFIX)),
+export const userMetadata = (
+  metadata: ObservedMetadata,
+  keys: MetadataMarkerKeys = alchemyMetadataKeys,
+): Record<string, string> => {
+  const markerKeys = new Set(Object.values(keys));
+  return Object.fromEntries(
+    Object.entries(stringEntries(metadata)).filter(
+      ([key]) => !key.startsWith(MARKER_PREFIX) && !markerKeys.has(key),
+    ),
   );
+};
 
 /** The metadata Alchemy wants on the object: the user's keys plus the markers. */
 export const desiredMetadata = Effect.fn(function* (
   id: string,
   user: Record<string, string> | undefined,
+  keys: MetadataMarkerKeys = alchemyMetadataKeys,
 ) {
-  const markers = yield* createInternalTags(id);
+  const markers = yield* markersOf(id, keys);
   return {
     ...Object.fromEntries(
       Object.entries(user ?? {}).map(([key, value]) => [key, value.slice(0, MAX_METADATA_VALUE)]),
@@ -73,8 +111,12 @@ export const metadataPatch = (
 };
 
 /** Whether the object carries this resource's markers (stack, stage and logical id). */
-export const hasOwnMarkers = Effect.fn(function* (id: string, metadata: ObservedMetadata) {
-  const markers = yield* createInternalTags(id);
+export const hasOwnMarkers = Effect.fn(function* (
+  id: string,
+  metadata: ObservedMetadata,
+  keys: MetadataMarkerKeys = alchemyMetadataKeys,
+) {
+  const markers = yield* markersOf(id, keys);
   const observed = stringEntries(metadata);
   return Object.entries(markers).every(
     ([key, value]) => observed[key] === value.slice(0, MAX_METADATA_VALUE),
@@ -85,9 +127,12 @@ export const hasOwnMarkers = Effect.fn(function* (id: string, metadata: Observed
  * Whether the object carries all three Alchemy markers, from any stack. `list`
  * keeps only these, so nuke never sees an object Alchemy did not create.
  */
-export const isAlchemyManaged = (metadata: ObservedMetadata): boolean => {
+export const isAlchemyManaged = (
+  metadata: ObservedMetadata,
+  keys: MetadataMarkerKeys = alchemyMetadataKeys,
+): boolean => {
   const observed = stringEntries(metadata);
-  return Object.values(alchemyMetadataKeys).every((key) => typeof observed[key] === "string");
+  return Object.values(keys).every((key) => typeof observed[key] === "string");
 };
 
 /**

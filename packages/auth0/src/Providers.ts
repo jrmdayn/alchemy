@@ -1,14 +1,16 @@
 import { Retry as Auth0Retry } from "@distilled.cloud/auth0/Retry";
 import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
 import { ProfileStoreLive } from "alchemy/Auth/Profile";
-import * as DeployRetry from "alchemy/DeployRetry";
 import * as Provider from "alchemy/Provider";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import { Auth0Auth } from "./AuthProvider.ts";
 import { Client, ClientProvider } from "./Client.ts";
 import { ClientGrant, ClientGrantProvider } from "./ClientGrant.ts";
+import { Connection, ConnectionProvider } from "./Connection.ts";
 import * as Credentials from "./Credentials.ts";
+import * as Retry from "./internal/Retry.ts";
+import { Organization, OrganizationProvider } from "./Organization.ts";
 import { ResourceServer, ResourceServerProvider } from "./ResourceServer.ts";
 import { Role, RoleProvider } from "./Role.ts";
 
@@ -24,16 +26,21 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
  * credentials, retry policy and HTTP client the resource providers use.
  */
 export const providers = () =>
-  Layer.effect(Providers, Provider.collection([Client, ClientGrant, ResourceServer, Role])).pipe(
+  Layer.effect(
+    Providers,
+    Provider.collection([Client, ClientGrant, Connection, Organization, ResourceServer, Role]),
+  ).pipe(
     Layer.provide(
       Layer.mergeAll(
         ClientProvider(),
         ClientGrantProvider(),
+        ConnectionProvider(),
+        OrganizationProvider(),
         ResourceServerProvider(),
         RoleProvider(),
       ),
     ),
-    Layer.provideMerge(Layer.succeed(Auth0Retry, DeployRetry.policy)),
+    Layer.provideMerge(Layer.succeed(Auth0Retry, Retry.policy)),
     Layer.provideMerge(Credentials.providedOrDefault()),
     Layer.provideMerge(FetchHttpClient.layer),
     Layer.provideMerge(Auth0Auth),

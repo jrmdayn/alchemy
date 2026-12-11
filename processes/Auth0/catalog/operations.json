@@ -6309,7 +6309,7 @@
   "Client": {
    "area": "clients",
    "kind": "resource",
-   "status": "missing",
+   "status": "tested",
    "wave": "W1",
    "priority": "P0",
    "notes": "ownership: client_metadata markers; never lists the global client, Default App or the credentials' own client"
@@ -6317,15 +6317,15 @@
   "ClientGrant": {
    "area": "client-grants",
    "kind": "resource",
-   "status": "missing",
+   "status": "tested",
    "wave": "W1",
    "priority": "P0",
-   "notes": "replace on client_id/audience/subject_type/default_for; ownership: owned client or owned audience; never is_system or the credentials' own grant"
+   "notes": "replace on client_id/audience/subject_type/default_for; ownership: owned client or owned audience; never is_system or the credentials' own grant; Management API grants only for Alchemy-managed clients"
   },
   "ResourceServer": {
    "area": "resource-servers",
    "kind": "resource",
-   "status": "missing",
+   "status": "tested",
    "wave": "W1",
    "priority": "P0",
    "notes": "+ scopes; replace on identifier; ownership: name prefix (no metadata); never is_system"
@@ -6333,7 +6333,7 @@
   "Role": {
    "area": "roles",
    "kind": "resource",
-   "status": "missing",
+   "status": "tested",
    "wave": "W1",
    "priority": "P0",
    "notes": "+ permissions; replace on type/owner_id (EA); ownership: name prefix"
@@ -6341,7 +6341,7 @@
   "Connection": {
    "area": "connections",
    "kind": "resource",
-   "status": "missing",
+   "status": "tested",
    "wave": "W1",
    "priority": "P0",
    "notes": "+ enabled clients; replace on name/strategy; ownership: metadata markers; never the default database or social connections"
@@ -6349,7 +6349,7 @@
   "Organization": {
    "area": "organizations",
    "kind": "resource",
-   "status": "missing",
+   "status": "tested",
    "wave": "W1",
    "priority": "P0",
    "notes": "+ enabled connections; ownership: metadata markers"

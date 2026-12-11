@@ -32,7 +32,7 @@ This file records the decisions that apply to every area.
 1. **Metadata markers** where the object has a metadata map: `alchemy::stack`, `alchemy::stage`, `alchemy::id` (from `createInternalTags`). Auth0 accepts `:` in keys (probe: no client or connection carries metadata today).
    - `Client.client_metadata`: 10 keys, values ≤ 255 chars, so users keep 7 keys.
    - `Connection.metadata`: 10 keys, so users keep 7.
-   - `Organization.metadata`: 25 keys.
+   - `Organization.metadata`: 25 keys, but keys must match `^[a-zA-Z0-9]\w*$` (400 "Metadata keys not matching regex…" on `alchemy::stack`, 2026-12-11), so organizations use `alchemy_stack`, `alchemy_stage`, `alchemy_id` (`organizationMetadataKeys` in `Ownership.ts`). A PATCH replaces the whole map and rejects `null` values.
    - `CustomDomain.domain_metadata`: 10 keys.
    - `Agent.metadata` (EA).
    A user key removed from props is removed from the object (set to `null`), with `diffTags` against the observed metadata.
@@ -58,7 +58,7 @@ The test tenant holds the objects the test harness needs. A bug in a `list` filt
 | Object | On the test tenant (probe) | Guard |
 | --- | --- | --- |
 | The tests' M2M app ("Alchemy Test", `non_interactive`) | the client of the `testing` profile | `list` keeps only clients with all three markers (it has none), and also drops `clientId === credentials.clientId` |
-| Its Management API grant | `cgr_YB9YF1QZSQhlD7nH`, 283 scopes | `list` keeps only grants of owned clients, and drops any grant whose `client_id` is the credentials' client or whose audience is the Management API identifier `https://<tenant domain>/api/v2/` |
+| Its Management API grant | `cgr_YB9YF1QZSQhlD7nH`, 283 scopes | `list` keeps only grants of owned clients or owned APIs, and drops any grant whose `client_id` is the credentials' client; a grant on the Management API (`https://<tenant domain>/api/v2/`) is listed, changed or deleted only when its client carries Alchemy's markers (W1 decision: the per-host binding clients need Management API grants) |
 | "Default App" | a regular client with no metadata | no markers, so never listed |
 | "All Applications" | `global: true` | dropped explicitly (`global === true`) |
 | Auth0 Management API resource server | `is_system: true`, id `6b1bba1f93ca6ace21b11a07` | dropped explicitly (`is_system === true`); `delete` and `update` refuse `is_system` before any call |

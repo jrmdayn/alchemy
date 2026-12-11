@@ -56,10 +56,10 @@ P0, wave W1.
 | `deleteRole` |  | `DELETE /roles/{id}` | delete:roles | resource-lifecycle | Role | delete |
 | `deleteRoleGroups` |  | `DELETE /roles/{id}/groups` | delete:group_roles | binding | RemoveRoleGroups |  |
 | `deleteRolePermissionAssignment` |  | `DELETE /roles/{id}/permissions` | update:roles | resource-lifecycle | Role | remove permissions |
-| `getRole` |  | `GET /roles/{id}` | read:roles | resource-lifecycle | Role | read |
+| `getRole` |  | `GET /roles/{id}` | read:roles | resource-lifecycle | Role, GetRole | read |
 | `getRoleGroups` |  | `GET /roles/{id}/groups` | read:group_roles | binding | ListRoleGroups |  |
 | `getRolePermission` |  | `GET /roles/{id}/permissions` | read:roles | resource-lifecycle | Role | observe permissions |
-| `getRoles` |  | `GET /roles` | read:roles | resource-lifecycle | Role | list |
+| `getRoles` |  | `GET /roles` | read:roles | resource-lifecycle | Role, ListRoles | list |
 | `getRoleUser` |  | `GET /roles/{id}/users` | read:users, read:roles, read:role_members | binding | ListRoleUsers |  |
 | `postRolePermissionAssignment` |  | `POST /roles/{id}/permissions` | update:roles | resource-lifecycle | Role | add permissions |
 | `updateRole` |  | `PATCH /roles/{id}` | update:roles | resource-lifecycle | Role | update |
