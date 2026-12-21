@@ -20,7 +20,17 @@ jobs:
       OWNER: ${{ github.repository_owner }}
       BRANCH: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      # Plain git instead of actions/checkout, so the fork can allow only its
+      # own workflows (Settings > Actions: "Allow jrmdayn ... workflows").
+      - name: Fetch the request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
 
       - name: Run the request
         id: run
