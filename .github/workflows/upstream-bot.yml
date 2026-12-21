@@ -1,0 +1,136 @@
+# Opens and edits pull requests, issues and comments on upstream repositories
+# as the fork's owner, from a request pushed to an `upstream-requests/<id>`
+# branch. See README.md on the `upstream-bot` branch for the request format.
+name: Upstream bot
+
+on:
+  push:
+    branches: ["upstream-requests/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  request:
+    if: github.repository_owner == 'jrmdayn'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ALLOWED_REPOS: "alchemy-run/alchemy alchemy-run/distilled"
+      OWNER: ${{ github.repository_owner }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the request
+        id: run
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+        run: |
+          set -uo pipefail
+          id="${BRANCH#upstream-requests/}"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/out"
+          out="$RUNNER_TEMP/out/result.json"
+
+          finish() { # ok number url error
+            jq -n --arg id "$id" --arg sha "$GITHUB_SHA" --argjson ok "$1" \
+              --arg number "$2" --arg url "$3" --arg error "$4" \
+              --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+              '{id:$id, ok:$ok, number:($number|tonumber? // null), url:(if $url == "" then null else $url end),
+                error:(if $error == "" then null else $error end), request_sha:$sha, run:$run,
+                at:(now|todate)}' > "$out"
+            cat "$out"
+            exit 0
+          }
+
+          req=request/request.json
+          [ -f "$req" ] || finish false "" "" "no request/request.json on the branch"
+          [ -n "${GH_TOKEN:-}" ] || finish false "" "" "the UPSTREAM_TOKEN secret is not set"
+
+          action=$(jq -r '.action // ""' "$req")
+          repo=$(jq -r '.repo // "alchemy-run/alchemy"' "$req")
+          title=$(jq -r '.title // ""' "$req")
+          number=$(jq -r '.number // ""' "$req")
+          bodyfile=request/$(jq -r '.bodyFile // "body.md"' "$req")
+
+          case " $ALLOWED_REPOS " in *" $repo "*) ;; *) finish false "" "" "repo $repo is not allowed";; esac
+
+          body_args=()
+          if [ -f "$bodyfile" ]; then body_args=(-F "body=@$bodyfile"); fi
+
+          call() { # prints the response, fails with its message
+            local res
+            if res=$(gh api "$@" 2>&1); then printf '%s' "$res"; return 0; fi
+            printf '%s' "$res" >&2; return 1
+          }
+
+          assign() { # best effort: a fork owner without triage rights can't assign
+            gh api -X POST "repos/$repo/issues/$1/assignees" -f "assignees[]=$OWNER" >/dev/null 2>&1 || true
+          }
+
+          case "$action" in
+            create-pr)
+              head=$(jq -r '.head // ""' "$req")
+              base=$(jq -r '.base // "main"' "$req")
+              draft=$(jq -r '.draft // false' "$req")
+              [ -n "$head" ] && [ -n "$title" ] || finish false "" "" "create-pr needs head and title"
+              if res=$(call -X POST "repos/$repo/pulls" -f "title=$title" -f "head=$OWNER:$head" \
+                  -f "base=$base" -F "draft=$draft" -F maintainer_can_modify=true "${body_args[@]}" 2>"$RUNNER_TEMP/err"); then
+                n=$(jq -r .number <<<"$res"); assign "$n"
+                finish true "$n" "$(jq -r .html_url <<<"$res")" ""
+              fi
+              # already open for this head: report it instead of failing
+              existing=$(gh api "repos/$repo/pulls?head=$OWNER:$head&state=open" --jq '.[0] // empty' 2>/dev/null || true)
+              [ -n "$existing" ] && finish true "$(jq -r .number <<<"$existing")" "$(jq -r .html_url <<<"$existing")" "already open"
+              finish false "" "" "$(cat "$RUNNER_TEMP/err")"
+              ;;
+            create-issue)
+              [ -n "$title" ] || finish false "" "" "create-issue needs title"
+              res=$(call -X POST "repos/$repo/issues" -f "title=$title" "${body_args[@]}" 2>"$RUNNER_TEMP/err") \
+                || finish false "" "" "$(cat "$RUNNER_TEMP/err")"
+              n=$(jq -r .number <<<"$res"); assign "$n"
+              finish true "$n" "$(jq -r .html_url <<<"$res")" ""
+              ;;
+            edit-pr|edit-issue)
+              [ -n "$number" ] || finish false "" "" "$action needs number"
+              path=$([ "$action" = edit-pr ] && echo pulls || echo issues)
+              args=()
+              [ -n "$title" ] && args+=(-f "title=$title")
+              state=$(jq -r '.state // ""' "$req"); [ -n "$state" ] && args+=(-f "state=$state")
+              res=$(call -X PATCH "repos/$repo/$path/$number" "${args[@]}" "${body_args[@]}" 2>"$RUNNER_TEMP/err") \
+                || finish false "" "" "$(cat "$RUNNER_TEMP/err")"
+              finish true "$number" "$(jq -r .html_url <<<"$res")" ""
+              ;;
+            comment)
+              [ -n "$number" ] && [ -f "$bodyfile" ] || finish false "" "" "comment needs number and a body"
+              res=$(call -X POST "repos/$repo/issues/$number/comments" "${body_args[@]}" 2>"$RUNNER_TEMP/err") \
+                || finish false "" "" "$(cat "$RUNNER_TEMP/err")"
+              finish true "$number" "$(jq -r .html_url <<<"$res")" ""
+              ;;
+            *) finish false "" "" "unknown action '$action'";;
+          esac
+
+      - name: Record the result and remove the request branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.run.outputs.id }}
+        run: |
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result="$RUNNER_TEMP/out/result.json"
+          [ -f "$result" ] || jq -n --arg id "$ID" '{id:$id, ok:false, error:"the run step failed before writing a result"}' > "$result"
+          git fetch --depth=1 origin upstream-bot
+          git checkout -B upstream-bot FETCH_HEAD
+          for i in 1 2 3 4 5; do
+            mkdir -p results
+            cp "$result" "results/$ID.json"
+            git add "results/$ID.json"
+            git commit -qm "result: $ID" || true
+            if git push origin upstream-bot; then break; fi
+            sleep $((i * 3))
+            git fetch --depth=1 origin upstream-bot && git reset -q --hard FETCH_HEAD
+          done
+          git push origin --delete "$BRANCH" || true
