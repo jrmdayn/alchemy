@@ -1,0 +1,10 @@
+{
+  "id": "issue-nuke-orphans",
+  "ok": true,
+  "number": 4724,
+  "url": "https://github.com/alchemy-run/alchemy/issues/4724",
+  "error": null,
+  "request_sha": "eec7a352a7e003ef13d4eb32d20009480c6b0711",
+  "run": "https://github.com/jrmdayn/alchemy/actions/runs/50781734241",
+  "at": "2026-12-21T10:35:57Z"
+}
